@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DSA Instructor</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="chat-container">
+
+        <header class="chat-header">
+            <div>
+                <h1>DSA Instructor</h1>
+                <p>Ask me anything about Data Structures & Algorithms</p>
+            </div>
+
+            <div class="status">
+                <span></span>
+                Online
+            </div>
+        </header>
+
+
+        <main class="chat-box" id="chatBox">
+
+            <div class="message bot">
+                <div class="avatar">AI</div>
+
+                <div class="message-content">
+                    <p>
+                        Hello! I'm your DSA instructor.
+                        Ask me a question about Data Structures
+                        or Algorithms.
+                    </p>
+                </div>
+            </div>
+
+        </main>
+
+
+        <div class="input-area">
+
+            <textarea
+                id="messageInput"
+                placeholder="Ask a DSA question..."
+                rows="1"
+            ></textarea>
+
+            <button id="sendButton">
+                Send
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        const messageInput = document.getElementById("messageInput");
+        const sendButton = document.getElementById("sendButton");
+        const chatBox = document.getElementById("chatBox");
+
+
+        function addMessage(message, sender) {
+
+            const messageDiv = document.createElement("div");
+
+            messageDiv.classList.add("message", sender);
+
+            const avatar = sender === "user" ? "You" : "AI";
+
+            messageDiv.innerHTML = `
+                <div class="avatar">${avatar}</div>
+
+                <div class="message-content">
+                    <p>${message}</p>
+                </div>
+            `;
+
+            chatBox.appendChild(messageDiv);
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+
+        async function sendMessage() {
+
+            const message = messageInput.value.trim();
+
+            if (!message) {
+                return;
+            }
+
+            addMessage(message, "user");
+
+            messageInput.value = "";
+
+            sendButton.disabled = true;
+            sendButton.textContent = "Thinking...";
+
+
+            try {
+
+                const response = await fetch("/api/chat", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        message: message
+                    })
+
+                });
+
+
+                const data = await response.json();
+
+
+                if (data.reply) {
+
+                    addMessage(data.reply, "bot");
+
+                } else {
+
+                    addMessage(
+                        "Sorry, something went wrong.",
+                        "bot"
+                    );
+
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                addMessage(
+                    "Unable to connect to the server.",
+                    "bot"
+                );
+
+            } finally {
+
+                sendButton.disabled = false;
+                sendButton.textContent = "Send";
+
+                messageInput.focus();
+            }
+        }
+
+
+        sendButton.addEventListener("click", sendMessage);
+
+
+        messageInput.addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter" && !event.shiftKey) {
+
+                event.preventDefault();
+
+                sendMessage();
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
